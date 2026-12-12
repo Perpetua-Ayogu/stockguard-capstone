@@ -32,3 +32,22 @@ dist/
 .env
 .env.*
 !.env.example
+
+# Ignore accidentally nested repository
+/stockguard-capstone/
+
+# Windows metadata
+*:Zone.Identifier
+
+# Environment files and secrets
+.env
+.env.*
+!.env.example
+.venv/
+
+# Generated dependencies and Python files
+node_modules/
+__pycache__/
+*.pyc
+*.db
+*.sqlite3

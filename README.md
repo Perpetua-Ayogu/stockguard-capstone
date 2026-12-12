@@ -1,359 +1,535 @@
-# StockGuard — Marketplace Product Discovery
 
-StockGuard is a React application I built for my Flatiron School Project 1: React Application with External API Integration.
+# StockGuard
 
-The application allows users to discover products from Amazon, eBay, and Alibaba in one place, view product details and prices, visit marketplace listings, and save their favorite products.
+### Discover More. Manage Smarter.
 
-I wanted to build something practical that makes it easier for users to explore products across different marketplaces without having to search each website separately.
+StockGuard is a full-stack product discovery, inventory management,
+and sales tracking application built with React, Flask, and SQLite.
 
-StockGuard currently displays marketplace listings together, but it does not automatically match identical products or determine which marketplace has the lowest total price.
+The application helps small business owners and online resellers
+discover products from different marketplaces, organize their
+inventory, record sales, and monitor business performance from
+one platform.
+
+Instead of switching between multiple tools for product research,
+inventory tracking, and sales management, StockGuard brings these
+workflows together into a single application.
+
+## Project Overview
+
+StockGuard started as a React application focused on marketplace
+product discovery. I later expanded it into a full-stack
+application by integrating a Flask REST API, SQLAlchemy models,
+and a relational database.
+
+My goal was to build something practical that addresses problems
+small online sellers encounter when managing products across
+different marketplaces.
+
+With StockGuard, users can:
+
+- Discover products from Amazon, eBay, and Alibaba.
+- Save interesting marketplace listings for later.
+- Import products into an editable inventory form.
+- Add and manage their own products.
+- Track inventory quantities and low-stock levels.
+- Record sales and associated expenses.
+- Monitor revenue and estimated profit.
+- View business performance through a dashboard.
 
 ## Features
 
-- **Home Page:** Displays featured products from Amazon, eBay, and Alibaba.
-- **Product Search:** Allows users to search multiple marketplaces using one search bar.
-- **Product Listings:** Displays product images, names, prices, and marketplace information.
-- **Save Favorites:** Users can save products they're interested in.
-- **Saved Products Page:** Allows users to view and remove saved products.
-- **Local Storage:** Keeps saved products available after refreshing the browser.
-- **Responsive Design:** Works across desktop and smaller screen sizes.
-- **Error Handling:** Displays helpful messages when marketplace requests fail or return no results.
+### 1. Marketplace Product Discovery
 
-## Technologies Used
+Users can search for products across supported marketplaces
+using a single search interface.
 
-**Frontend**
-- React
-- JavaScript (ES6+)
-- JSX
-- HTML5
-- CSS3
-- React Router
-- Vite
+Supported marketplaces:
 
-**Backend**
-- Node.js
-- Node.js HTTP server
-- REST API integration
-- Fetch API
+- Amazon
+- eBay
+- Alibaba
 
-**Other Tools and Concepts**
-- SearchApi.io
-- Git and GitHub
-- React Hooks (`useState`, `useEffect`)
-- Props and event handling
-- Async/await and Promises
-- `Promise.allSettled()`
-- Browser localStorage
-- Environment variables
+Marketplace searches are powered by SearchApi.io through
+the Flask backend.
 
-## External API and Endpoints
+Users can view product information such as:
 
-StockGuard uses **SearchApi.io** to retrieve product listings from Amazon, eBay, and Alibaba.
-
-API website: https://www.searchapi.io/
-
-I used SearchApi.io rather than scraping marketplace websites directly.
-
-To keep my API key secure, I created a small Node.js backend proxy. The React frontend communicates with this backend, which makes authenticated requests to SearchApi.io and returns the product data.
-
-### External API Endpoint
-
-```http
-GET https://www.searchapi.io/api/v1/search
-```
-
-The backend uses the following search engines:
-
-| Marketplace | Search Engine |
-|---|---|
-| Amazon | `amazon_search` |
-| eBay | `ebay_search` |
-| Alibaba | `alibaba_search` |
-
-The API receives parameters such as:
-
-- `engine` — Specifies the marketplace search engine.
-- `q` — Specifies the product search term.
-
-The API key is passed through an authorization header from the backend.
-
-### Local Backend Endpoint
-
-The React application sends requests to:
-
-```http
-GET /api/search
-```
-
-Example:
-
-```http
-GET /api/search?q=wireless+headphones&marketplace=amazon
-```
-
-The marketplace parameter accepts `amazon`, `ebay`, or `alibaba`.
-
-The backend retrieves the API response and converts the product listings into a consistent format containing fields such as:
-
-- Product ID
 - Product title
 - Marketplace
-- Price
+- Listed price
 - Product image
-- Product link
-- Minimum order information, when available
-- Product condition and shipping information, when available
+- Original marketplace URL
+- Minimum order quantity, when available
 
-Example response:
+Search results depend on the information returned by the
+marketplace data provider.
 
-```json
-{
-  "marketplace": "amazon",
-  "query": "wireless headphones",
-  "products": [
-    {
-      "id": "amazon-example-id",
-      "marketplace": "amazon",
-      "title": "Example Headphones",
-      "price": "$39.99",
-      "priceMin": 39.99,
-      "image": "https://example.com/image.jpg",
-      "link": "https://example.com/listing",
-      "minimumOrder": null,
-      "condition": null,
-      "shipping": null
-    }
-  ]
-}
-```
+### 2. Save Products
 
-The example above illustrates the response structure rather than an actual marketplace listing.
+Users can save products they are interested in researching
+or purchasing later.
 
-## Installation and Setup
+Saved products are stored in browser localStorage, allowing
+favorites to remain available across page refreshes on
+the same browser.
 
-### Prerequisites
+### 3. Import & Customize Products
 
-Before running the project, make sure you have:
+StockGuard allows users to import available marketplace
+product information into their inventory form.
 
-- Node.js 20.6 or newer, preferably a current maintained release
-- npm
+When users click "Import & Customize," the application
+opens the Add Product page and prepopulates available fields.
+
+These may include:
+
+- Product name
+- Description
+- Marketplace
+- Product image URL
+- Original listing URL
+- Suggested selling price
+- Generated SKU
+
+Users can edit the information before saving.
+
+Purchase cost and actual inventory quantity must be
+confirmed by the user.
+
+This provides a faster product-entry workflow while
+allowing sellers to customize their own product records.
+
+### 4. Inventory Management
+
+The inventory management system allows users to:
+
+- Add new products.
+- View existing inventory.
+- Edit product information.
+- Delete products.
+- Record purchase costs and selling prices.
+- Assign SKUs.
+- Track quantities in stock.
+- Configure low-stock thresholds.
+- Search inventory records.
+
+Inventory data is stored in the application's SQLite
+database through Flask and SQLAlchemy.
+
+### 5. Sales Tracking
+
+StockGuard includes a sales management feature for
+recording product sales.
+
+Users can:
+
+- Select products from existing inventory.
+- Enter quantities sold.
+- Set unit selling prices.
+- Record shipping costs.
+- Record marketplace fees.
+- Preview estimated profit.
+- View sales history.
+
+The sales workflow is designed to update inventory
+quantities when transactions are successfully recorded.
+
+### 6. Revenue and Profit Tracking
+
+StockGuard calculates estimated sales revenue and profit.
+
+Revenue is calculated as:
+
+    Revenue = Unit Selling Price × Quantity Sold
+
+Estimated profit is calculated as:
+
+    Profit = Revenue - Product Cost - Shipping Cost - Marketplace Fees
+
+The application stores the product cost associated
+with each sale to support historical profit calculations.
+
+These calculations represent estimated operating profit
+before other expenses, taxes, and overhead.
+
+### 7. Business Dashboard
+
+The dashboard gives sellers an overview of their
+business activity.
+
+It includes information such as:
+
+- Total products
+- Total inventory quantities
+- Low-stock products
+- Sales revenue
+- Estimated profit
+- Sales activity
+
+This allows users to review business performance without
+manually calculating inventory and sales figures.
+
+## Technology Stack
+
+### Frontend
+
+- React
+- JavaScript (ES6+)
+- Vite
+- React Router
+- CSS3
+- Fetch API
+- React Hooks
+
+### Backend
+
+- Python
+- Flask
+- RESTful APIs
+- SQLAlchemy
+- Flask-Migrate
+
+### Database
+
+- SQLite
+
+### External API
+
+- SearchApi.io
+
+### Development Tools
+
 - Git
-- A SearchApi.io account and API key
+- GitHub
+- Visual Studio Code
+- Ubuntu / WSL
+- Python Virtual Environment
+- npm
 
-### Step 1: Clone the Repository
+## Application Architecture
 
-```bash
-git clone <your-repository-url>
-cd stockguard-capstone
-```
+StockGuard follows a full-stack architecture where
+the React frontend communicates with the Flask backend
+through HTTP requests.
 
-If the project already exists on your computer, navigate to the project folder.
+    React Frontend
+          |
+          | HTTP / REST API
+          v
+      Flask Backend
+          |
+          +---- SQLAlchemy
+          |          |
+          |          v
+          |      SQLite Database
+          |
+          +---- SearchApi.io
+                     |
+                     v
+              Marketplace Results
 
-### Step 2: Install Dependencies
-
-```bash
-npm install
-```
-
-This installs the packages listed in `package.json`.
-
-### Step 3: Configure Environment Variables
-
-Create a `.env` file in the project root.
-
-Add:
-
-```env
-SEARCHAPI_KEY=your_searchapi_key_here
-```
-
-Replace the placeholder with your actual SearchApi.io API key.
-
-**Important:** Do not upload your API key or `.env` file to GitHub.
-
-### Step 4: Start the Backend Server
-
-Open a terminal inside the project folder and run:
-
-```bash
-node --env-file=.env server/index.mjs
-```
-
-The backend runs at:
-
-```text
-http://127.0.0.1:3001
-```
-
-### Step 5: Start the React Frontend
-
-Open another terminal in the same project folder and run:
-
-```bash
-npm run dev
-```
-
-Open the local URL displayed by Vite in your browser.
-
-Both the frontend and backend need to be running for live marketplace searches to work.
-
-### Other Commands
-
-Build the frontend:
-
-```bash
-npm run build
-```
-
-Preview the frontend production build:
-
-```bash
-npm run preview
-```
-
-Run ESLint:
-
-```bash
-npm run lint
-```
-
-The Vite proxy is configured for local development. A production deployment would require additional API routing and backend hosting configuration.
+The backend handles database operations, product
+management, sales processing, dashboard calculations,
+and external marketplace search requests.
 
 ## Project Structure
 
-```text
-stockguard-capstone/
-│
-├── index.html
-├── package.json
-├── vite.config.js
-├── README.md
-│
-├── src/
-│   ├── main.jsx
-│   ├── App.jsx
-│   ├── App.css
-│   ├── index.css
-│   │
-│   ├── components/
-│   │   ├── Search.jsx
-│   │   ├── ProductCard.jsx
-│   │   ├── ProductList.jsx
-│   │   └── productCard.css
-│   │
-│   ├── pages/
-│   │   ├── Home.jsx
-│   │   ├── Explore.jsx
-│   │   └── Saved.jsx
-│   │
-│   ├── services/
-│   │   └── api.js
-│   │
-│   └── assets/
-│
-├── server/
-│   └── index.mjs
-│
-└── public/
-```
+    stockguard-capstone/
+    |
+    |-- backend/
+    |   |-- app/
+    |   |   |-- models/
+    |   |   |   |-- product.py
+    |   |   |   |-- sale.py
+    |   |   |
+    |   |   |-- routes/
+    |   |   |   |-- products.py
+    |   |   |   |-- sales.py
+    |   |   |   |-- dashboard.py
+    |   |   |   |-- search.py
+    |   |   |
+    |   |   |-- services/
+    |   |   |   |-- inventory_service.py
+    |   |   |   |-- profit_service.py
+    |   |   |
+    |   |   |-- extensions.py
+    |   |   |-- __init__.py
+    |   |
+    |   |-- config.py
+    |   |-- run.py
+    |
+    |-- frontend/
+    |   |-- src/
+    |   |   |-- components/
+    |   |   |   |-- Search.jsx
+    |   |   |   |-- ProductCard.jsx
+    |   |   |   |-- ProductList.jsx
+    |   |   |   |-- AddProduct.jsx
+    |   |   |   |-- EditProduct.jsx
+    |   |   |   |-- Inventory.jsx
+    |   |   |   |-- Sales.jsx
+    |   |   |   |-- Dashboard.jsx
+    |   |   |
+    |   |   |-- pages/
+    |   |   |   |-- Home.jsx
+    |   |   |   |-- Saved.jsx
+    |   |   |   |-- Explore.jsx
+    |   |   |
+    |   |   |-- services/
+    |   |   |   |-- api.js
+    |   |   |
+    |   |   |-- App.jsx
+    |   |   |-- App.css
+    |   |   |-- main.jsx
+    |   |
+    |   |-- package.json
+    |   |-- vite.config.js
+    |
+    |-- .gitignore
+    |-- README.md
 
-### Important Files
+## Getting Started
 
-**App.jsx:** Manages application state, product searches, favorites, and navigation.
+### Prerequisites
 
-**Search.jsx:** Handles user input and search submissions.
+Before running StockGuard, install:
 
-**ProductCard.jsx:** Displays individual product information and the favorite button.
+- Python 3
+- Node.js and npm
+- Git
+- A SearchApi.io API key for marketplace searches
 
-**ProductList.jsx:** Renders product cards from an array of products.
+### 1. Clone the Repository
 
-**Home.jsx:** Displays the homepage and featured products.
+    git clone git@github.com:Perpetua-Ayogu/stockguard-capstone.git
 
-**Saved.jsx:** Displays products saved by the user.
+    cd stockguard-capstone
 
-**api.js:** Handles requests between the React frontend and Node.js backend.
+### 2. Set Up the Python Environment
 
-**server/index.mjs:** Makes authenticated requests to SearchApi.io and converts marketplace responses into a consistent product format.
+From the project root:
 
-**vite.config.js:** Configures Vite and forwards local `/api` requests to the backend server.
+    python3 -m venv .venv
 
-The current Explore route is implemented in `App.jsx`. Although a separate `Explore.jsx` file exists, it is not currently used by the route.
+    source .venv/bin/activate
 
-## Challenges and What I Learned
+Install the backend dependencies.
 
-One of the biggest challenges I faced was integrating external API data with React. I encountered errors involving dependencies, file imports, API responses, and backend configuration.
+If the repository contains a backend/requirements.txt file:
 
-Initially, I had trouble getting the product data to display correctly. Working through those issues helped me understand how asynchronous requests work and how data moves between the frontend and backend.
+    pip install -r backend/requirements.txt
 
-Another challenge was the Favorite button.
+### 3. Configure Environment Variables
 
-At first, clicking the Favorite button opened the marketplace listing instead of saving the product. I discovered that the issue involved event propagation.
+Create a .env file in the project root.
 
-I fixed it by using `event.stopPropagation()` and separating the favorite button's click behavior from the marketplace navigation.
+Add your SearchApi.io API key:
 
-This helped me better understand React event handling, props, and state management.
+    SEARCHAPI_KEY=your_api_key_here
 
-I also learned the importance of keeping API credentials secure.
+Never commit your actual API key to GitHub.
 
-Instead of exposing my SearchApi.io key in the frontend, I created a small Node.js proxy that handles the external API requests.
+The backend must be configured to load this environment
+variable before making marketplace search requests.
 
-Building this project improved my understanding of React components, hooks, routing, API integration, JavaScript array methods, and debugging.
+### 4. Set Up the Database
 
-I'm particularly proud that I was able to turn my original idea into an interactive application that retrieves real product listings instead of relying entirely on static data.
+If database migrations are included in the repository,
+apply them from the backend directory:
 
-## Known Bugs and Limitations
+    cd backend
 
-**1. Price Comparison Accuracy**
+    flask --app run:app db upgrade
 
-StockGuard displays product listings from different marketplaces, but it does not automatically identify identical products or determine which listing offers the lowest total price.
+### 5. Start the Flask Backend
 
-Products may differ in size, condition, quantity, or specifications.
+From the backend directory:
 
-**2. Limited Filtering Options**
+    python run.py
 
-The application does not currently support advanced filtering, price sorting, or detailed category filters.
+The backend runs locally on:
 
-**3. Product Price Differences**
+    http://127.0.0.1:5000
 
-Some listings may include price ranges, wholesale prices, or minimum order quantities. Shipping costs, taxes, and currency differences are not fully accounted for.
+### 6. Start the React Frontend
 
-**4. External API Dependency**
+Open another terminal.
 
-Product searches depend on SearchApi.io, an active API key, internet connectivity, and available API quota.
+Navigate to the frontend directory:
 
-Some marketplace requests may fail or return incomplete product data.
+    cd frontend
 
-**5. Local Storage Limitations**
+Install dependencies:
 
-Favorites are stored in the browser using localStorage.
+    npm install
 
-They are not currently synchronized across different devices or user accounts.
+Start the Vite development server:
 
-**6. Production Deployment**
+    npm run dev
 
-The application currently uses a local Node.js server and Vite development proxy. Additional configuration would be needed for a complete production deployment.
+Open the application at:
 
-**7. Unused Explore Component**
+    http://127.0.0.1:5173
 
-The project contains a separate `Explore.jsx` file, but the active Explore page is currently implemented within `App.jsx`.
+## API Endpoints
+
+StockGuard exposes REST API endpoints for the
+application's main features.
+
+| Method | Endpoint | Description |
+|--------|----------|-------------|
+| GET | /api/products | Retrieve inventory products |
+| POST | /api/products | Create an inventory product |
+| GET | /api/sales | Retrieve sales records |
+| POST | /api/sales | Record a new sale |
+| GET | /api/dashboard/summary | Retrieve dashboard metrics |
+| GET | /api/search | Search marketplace products |
+
+Additional product and sales update or delete routes
+are implemented in their respective Flask route modules.
+
+### Example Marketplace Search
+
+    GET /api/search?q=wireless+headphones&marketplace=amazon
+
+The backend sends the request to the configured
+marketplace search provider and returns product results
+to the React frontend.
+
+## Example User Workflow
+
+1. Open StockGuard.
+2. Navigate to Explore Products.
+3. Search for products on Amazon, eBay, or Alibaba.
+4. Save a listing for future research or select
+   Import & Customize.
+5. Review and edit the imported product information.
+6. Enter purchase cost, selling price, and quantity.
+7. Save the product to Inventory.
+8. Record a sale when the product is sold.
+9. Review updated inventory and business metrics
+   on the Dashboard.
+
+## Technical Implementation
+
+### React State Management
+
+I used React Hooks, including useState and useEffect,
+to manage component state, API requests, loading
+indicators, forms, and user interactions.
+
+### REST API Integration
+
+The frontend communicates with Flask using the Fetch API.
+
+Flask handles application requests, data validation,
+database operations, and external API communication.
+
+### Relational Database Design
+
+I used SQLAlchemy models to represent products
+and sales.
+
+Sales records reference inventory products through
+product IDs.
+
+This supports tracking individual transactions and
+their relationship to inventory.
+
+### Inventory and Sales Calculations
+
+The application separates inventory quantities,
+selling prices, purchase costs, and transaction fees.
+
+This makes it possible to calculate sales performance
+and track the effect of sales on inventory.
+
+### External API Integration
+
+StockGuard uses the backend to communicate with
+SearchApi.io rather than exposing the API key
+directly in the React frontend.
+
+## Challenges and Lessons Learned
+
+Building StockGuard helped me strengthen my
+understanding of full-stack application development.
+
+Some of the challenges I worked through included:
+
+- Integrating external marketplace APIs.
+- Handling API responses from different marketplaces.
+- Managing React component state.
+- Passing information between pages.
+- Building reusable components.
+- Connecting React to Flask endpoints.
+- Designing database models and relationships.
+- Handling form validation and API errors.
+- Structuring frontend and backend code.
+- Tracking inventory and sales information.
+- Protecting API credentials through environment variables.
+
+One of the biggest lessons I learned was the importance
+of designing the frontend and backend to work together
+rather than treating them as separate applications.
+
+## Current Limitations
+
+StockGuard is an evolving capstone project.
+
+Some current limitations include:
+
+- Marketplace search requires a working SearchApi.io key
+  and available API quota.
+- Not every marketplace result includes a full description.
+- Product import uses available listing information;
+  it does not continuously synchronize marketplace data.
+- Saved favorites use browser localStorage rather
+  than user accounts.
+- Imported product prices should be reviewed before
+  being used as actual selling prices.
+- Inventory is not automatically published to external
+  marketplaces.
 
 ## Future Improvements
 
-Some improvements I would like to make include:
+Planned enhancements include:
 
-- Add more accurate price comparisons between identical products.
-- Introduce filters for marketplace, price, and product categories.
-- Add sorting by price and other product attributes.
-- Improve how shipping costs and different currencies are displayed.
-- Add user authentication and cloud-based favorite storage.
-- Improve error handling and loading indicators.
-- Add automated tests.
-- Deploy the frontend and backend so users can access the application online.
+- User registration and authentication.
+- Marketplace price and availability monitoring.
+- CSV product import and export.
+- Advanced sales analytics and charts.
+- Inventory reports.
+- Product categories and filtering.
+- Additional marketplace integrations.
+- Improved mobile responsiveness.
+- Cloud deployment.
+- Automated testing and CI/CD.
+
+## Project Purpose
+
+StockGuard was developed as part of my full-stack
+software engineering learning journey at Flatiron School.
+
+The project demonstrates my experience working with
+React, JavaScript, Python, Flask, relational databases,
+REST APIs, third-party API integration, and Git.
+
+It also reflects my interest in building practical
+software that solves real business problems.
 
 ## Author
 
 **Perpetua Ayogu**
 
-Flatiron School — Software Engineering Program
+Software Engineering | Full-Stack Development | DevOps
 
-Project 1: React Application with External API Integration
+GitHub: https://github.com/Perpetua-Ayogu
+
+Project Repository:
+https://github.com/Perpetua-Ayogu/stockguard-capstone
+
+## License
+
+No license has been specified for this project.

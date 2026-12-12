@@ -1,0 +1,221 @@
+
+/* StockGuard Inventory Page */
+
+.inventory {
+  width: 100%;
+  max-width: 1250px;
+  margin: 0 auto;
+  padding: 24px 0 40px;
+}
+
+.inventory h1 {
+  font-size: 32px;
+  font-weight: 750;
+  color: #0f172a;
+  margin-bottom: 8px;
+}
+
+.inventory > p {
+  color: #64748b;
+  margin-bottom: 24px;
+}
+
+.inventory > a {
+  display: inline-block;
+  background: #0d9488;
+  color: #fff;
+  border-radius: 9px;
+  padding: 12px 20px;
+  margin-bottom: 12px;
+  text-decoration: none;
+  font-weight: 600;
+}
+
+.inventory > a:hover {
+  background: #0f766e;
+}
+
+/* Summary cards */
+
+.inventory .dashboard-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 20px;
+  margin: 24px 0 30px;
+}
+
+.inventory .dashboard-card {
+  background: #ffffff;
+  border: 1px solid #e2e8f0;
+  border-top: 4px solid #0d9488;
+  border-radius: 14px;
+  padding: 24px;
+  box-shadow: 0 4px 14px rgba(15, 23, 42, 0.05);
+}
+
+.inventory .dashboard-card h3 {
+  font-size: 14px;
+  color: #64748b;
+  margin: 0 0 10px;
+}
+
+.inventory .dashboard-card .value {
+  font-size: 30px;
+  font-weight: 800;
+  color: #0f172a;
+  margin: 0;
+}
+
+/* Search field */
+
+.inventory input[type="search"] {
+  display: block;
+  width: 100%;
+  padding: 14px 16px;
+  margin-bottom: 24px;
+  background: #fff;
+  color: #0f172a;
+  border: 1px solid #cbd5e1;
+  border-radius: 10px;
+  font-size: 15px;
+}
+
+.inventory input[type="search"]:focus {
+  outline: 3px solid rgba(13, 148, 136, 0.15);
+  border-color: #0d9488;
+}
+
+/* Inventory table */
+
+.inventory table {
+  width: 100%;
+  border-collapse: collapse;
+  background: #fff;
+  border-radius: 12px;
+  overflow: hidden;
+}
+
+.inventory thead {
+  background: #0f172a;
+}
+
+.inventory th {
+  padding: 16px;
+  color: #ffffff;
+  background: #0f172a;
+  font-size: 13px;
+  text-align: left;
+  white-space: nowrap;
+}
+
+.inventory td {
+  padding: 16px;
+  background: #ffffff;
+  border-bottom: 1px solid #e2e8f0;
+  font-size: 14px;
+}
+
+.inventory tbody tr:hover td {
+  background: #f8fafc;
+}
+
+/* Stock badges */
+
+.inventory .low-stock,
+.inventory .in-stock {
+  display: inline-block;
+  padding: 6px 12px;
+  border-radius: 999px;
+  font-size: 12px;
+  font-weight: 700;
+}
+
+.inventory .low-stock {
+  color: #92400e;
+  background: #fef3c7;
+}
+
+.inventory .in-stock {
+  color: #166534;
+  background: #dcfce7;
+}
+
+/* Action buttons */
+
+.inventory td button {
+  padding: 9px 14px;
+  margin: 3px 6px 3px 0;
+  border: 0;
+  border-radius: 7px;
+  color: #fff;
+  background: #0d9488;
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.inventory td button:hover {
+  background: #0f766e;
+}
+
+.inventory td button:last-child {
+  background: #dc2626;
+}
+
+.inventory td button:last-child:hover {
+  background: #b91c1c;
+}
+
+.inventory button:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+/* Edit section */
+
+.inventory-edit-section {
+  margin-top: 32px;
+  padding: 26px;
+  background: #ffffff;
+  border: 1px solid #e2e8f0;
+  border-radius: 14px;
+}
+
+.inventory-edit-section > button {
+  padding: 10px 16px;
+  margin-bottom: 20px;
+  background: #64748b;
+  color: #ffffff;
+  border: 0;
+  border-radius: 8px;
+}
+
+.inventory-edit-section > button:hover {
+  background: #475569;
+}
+
+/* Responsive */
+
+@media (max-width: 900px) {
+  .inventory .dashboard-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 650px) {
+  .inventory .dashboard-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .inventory h1 {
+    font-size: 27px;
+  }
+
+  .inventory {
+    overflow-x: auto;
+  }
+
+  .inventory table {
+    min-width: 680px;
+  }
+}
