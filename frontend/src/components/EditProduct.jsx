@@ -1,42 +1,23 @@
 
-import { useEffect, useState } from "react";
+import { useState } from "react";
 
 function EditProduct({ product, onEditProduct }) {
   const [formData, setFormData] = useState({
-    name: "",
-    description: "",
-    sku: "",
-    cost_price: "",
-    selling_price: "",
-    quantity: "0",
-    low_stock_threshold: "5",
-    marketplace: "",
+    name: product.name || "",
+    description: product.description || "",
+    sku: product.sku || "",
+    cost_price: String(product.cost_price ?? ""),
+    selling_price: String(product.selling_price ?? ""),
+    quantity: String(product.quantity ?? 0),
+    low_stock_threshold: String(
+      product.low_stock_threshold ?? 5
+    ),
+    marketplace: product.marketplace || "",
   });
 
   const [error, setError] = useState("");
   const [success, setSuccess] = useState("");
   const [saving, setSaving] = useState(false);
-
-  // Populate form when the selected product changes
-  useEffect(() => {
-    if (product) {
-      setFormData({
-        name: product.name || "",
-        description: product.description || "",
-        sku: product.sku || "",
-        cost_price: String(product.cost_price ?? ""),
-        selling_price: String(product.selling_price ?? ""),
-        quantity: String(product.quantity ?? 0),
-        low_stock_threshold: String(
-          product.low_stock_threshold ?? 5
-        ),
-        marketplace: product.marketplace || "",
-      });
-
-      setError("");
-      setSuccess("");
-    }
-  }, [product]);
 
   function handleChange(event) {
     const { name, value } = event.target;

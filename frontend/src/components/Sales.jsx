@@ -1,11 +1,12 @@
-
-import React, { useEffect, useState } from "react";
+import usePageLoad from "../usePageLoad";
+import { useState } from "react";
 import "./Sales.css";
 
 function Sales() {
   const [products, setProducts] = useState([]);
   const [sales, setSales] = useState([]);
 
+  const [editingSale, setEditingSale] = useState(null);
   const [productId, setProductId] = useState("");
   const [quantity, setQuantity] = useState(1);
   const [unitSalePrice, setUnitSalePrice] = useState("");
@@ -19,8 +20,6 @@ function Sales() {
 
   // Load inventory and sales from Flask
   async function loadData() {
-    setLoading(true);
-
     try {
       const [productsResponse, salesResponse] =
         await Promise.all([
@@ -55,14 +54,17 @@ function Sales() {
     }
   }
 
-  useEffect(() => {
-    loadData();
-  }, []);
+  usePageLoad(loadData);
 
   // Selected inventory product
   const selectedProduct = products.find(
     (product) => String(product.id) === productId
   );
+
+  // Include the original quantity when editing a sale.
+  const availableStock =
+    Number(selectedProduct?.quantity ?? 0) +
+    Number(editingSale?.quantity_sold ?? 0);
 
   function handleProductChange(event) {
     const id = event.target.value;
@@ -85,7 +87,7 @@ function Sales() {
     Number(quantity || 0);
 
   const productCost =
-    Number(selectedProduct?.cost_price || 0) *
+    Number(editingSale?.unit_cost_at_sale ?? selectedProduct?.cost_price ?? 0) *
     Number(quantity || 0);
 
   const estimatedProfit =
@@ -120,7 +122,65 @@ function Sales() {
     }).format(Number(value) || 0);
   }
 
-  // Record new sale
+  function resetForm() {
+    setEditingSale(null);
+    setProductId("");
+    setQuantity(1);
+    setUnitSalePrice("");
+    setShippingCost("0");
+    setMarketplaceFee("0");
+    setError("");
+    setMessage("");
+  }
+
+  function handleEditSale(sale) {
+    setEditingSale(sale);
+    setProductId(String(sale.product_id));
+    setQuantity(sale.quantity_sold);
+    setUnitSalePrice(sale.unit_sale_price);
+    setShippingCost(sale.shipping_cost);
+    setMarketplaceFee(sale.marketplace_fee);
+    setError("");
+    setMessage("");
+    document.getElementById("sale-quantity")?.focus();
+  }
+
+  async function handleDeleteSale(sale) {
+    const confirmed = window.confirm(
+      `Delete this sale and return ${sale.quantity_sold} units to inventory?`
+    );
+
+    if (!confirmed) return;
+
+    setSaving(true);
+    setError("");
+    setMessage("");
+
+    try {
+      const response = await fetch(
+        `/api/sales/${sale.id}`,
+        { method: "DELETE" }
+      );
+
+      if (!response.ok) {
+        throw new Error("Unable to delete sale.");
+      }
+
+      if (editingSale?.id === sale.id) {
+        resetForm();
+      }
+
+      setLoading(true);
+      await loadData();
+      setMessage("Sale deleted and inventory restored.");
+    } catch (err) {
+      setError(err.message);
+    } finally {
+      setSaving(false);
+    }
+  }
+
+  // Record or update a sale
   async function handleSubmit(event) {
     event.preventDefault();
 
@@ -142,7 +202,7 @@ function Sales() {
 
     if (
       Number(quantity) >
-      Number(selectedProduct.quantity)
+      availableStock
     ) {
       setError("Not enough inventory available.");
       return;
@@ -171,13 +231,17 @@ function Sales() {
     setSaving(true);
 
     try {
-      const response = await fetch("/api/sales", {
-        method: "POST",
+      const url = editingSale
+        ? `/api/sales/${editingSale.id}`
+        : "/api/sales";
+
+      const response = await fetch(url, {
+        method: editingSale ? "PATCH" : "POST",
         headers: {
           "Content-Type": "application/json",
         },
         body: JSON.stringify({
-          product_id: Number(productId),
+          product_id: editingSale ? undefined : Number(productId),
           quantity_sold: Number(quantity),
           unit_sale_price: unitSalePrice,
           shipping_cost: shippingCost,
@@ -196,22 +260,20 @@ function Sales() {
 
       if (!response.ok) {
         throw new Error(
-          result.error || "Failed to record sale."
+          result.error || "Failed to save sale."
         );
       }
 
-      setProductId("");
-      setQuantity(1);
-      setUnitSalePrice("");
-      setShippingCost("0");
-      setMarketplaceFee("0");
-
+      resetForm();
+      setLoading(true);
       await loadData();
 
-      setMessage("Sale recorded successfully!");
+      setMessage(
+        editingSale ? "Sale updated!" : "Sale recorded successfully!"
+      );
     } catch (err) {
       setError(
-        err.message || "Unable to record sale."
+        err.message || "Unable to save sale."
       );
     } finally {
       setSaving(false);
@@ -247,7 +309,7 @@ function Sales() {
 
           <div className="sales-summary-card">
             <h3>Total Sales</h3>
-            <p>{sales.length}</p>
+            <p>{sales.length} ({totalUnitsSold} units)</p>
           </div>
 
           <div className="sales-summary-card">
@@ -269,7 +331,7 @@ function Sales() {
 
       {/* RECORD A SALE */}
       <section className="record-sale">
-        <h2>Record a Sale</h2>
+        <h2>{editingSale ? "Edit Sale" : "Record a Sale"}</h2>
 
         <form
           className="sales-form"
@@ -287,7 +349,7 @@ function Sales() {
               value={productId}
               onChange={handleProductChange}
               required
-              disabled={loading || saving}
+              disabled={loading || saving || Boolean(editingSale)}
             >
               <option value="">
                 Select a product
@@ -319,7 +381,7 @@ function Sales() {
               type="number"
               min="1"
               step="1"
-              max={selectedProduct?.quantity}
+              max={availableStock}
               value={quantity}
               onChange={(event) =>
                 setQuantity(event.target.value)
@@ -397,7 +459,7 @@ function Sales() {
               <p>
                 Available Stock:{" "}
                 <strong>
-                  {selectedProduct.quantity}
+                  {availableStock}
                 </strong>
               </p>
 
@@ -425,14 +487,23 @@ function Sales() {
               saving ||
               loading ||
               !selectedProduct ||
-              Number(selectedProduct.quantity) <= 0
+              availableStock <= 0
             }
           >
             {saving
-              ? "Recording..."
-              : "Record Sale"}
+              ? "Saving..."
+              : editingSale ? "Save Changes" : "Record Sale"}
           </button>
 
+          {editingSale && (
+            <button
+              type="button"
+              disabled={saving}
+              onClick={resetForm}
+            >
+              Cancel Editing
+            </button>
+          )}
         </form>
 
         {!loading && products.length === 0 && (
@@ -456,18 +527,22 @@ function Sales() {
             <table>
               <thead>
                 <tr>
-                  <th>Product ID</th>
+                  <th>Product</th>
                   <th>Quantity</th>
                   <th>Revenue</th>
                   <th>Profit</th>
                   <th>Date</th>
+                  <th>Actions</th>
                 </tr>
               </thead>
 
               <tbody>
                 {sales.map((sale) => (
                   <tr key={sale.id}>
-                    <td>{sale.product_id}</td>
+                    <td>
+                      {products.find((item) => item.id === sale.product_id)?.name
+                        || `Archived product #${sale.product_id}`}
+                    </td>
 
                     <td>
                       {sale.quantity_sold}
@@ -493,6 +568,26 @@ function Sales() {
                             sale.created_at
                           ).toLocaleDateString()
                         : "N/A"}
+                    </td>
+                    <td>
+                      <div className="sale-actions">
+                        <button
+                          disabled={
+                            saving ||
+                            loading ||
+                            !products.some((item) => item.id === sale.product_id)
+                          }
+                          onClick={() => handleEditSale(sale)}
+                        >
+                          Edit
+                        </button>
+                        <button
+                          disabled={saving || loading}
+                          onClick={() => handleDeleteSale(sale)}
+                        >
+                          Delete
+                        </button>
+                      </div>
                     </td>
                   </tr>
                 ))}

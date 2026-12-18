@@ -261,3 +261,21 @@
     min-width: 650px;
   }
 }
+
+.sale-actions {
+  display: flex;
+  gap: 8px;
+}
+
+.sale-actions button {
+  padding: 6px 12px;
+  border: 1px solid currentColor;
+  border-radius: 6px;
+  background: white;
+  color: #175c50;
+  cursor: pointer;
+}
+
+.sale-actions button:last-child {
+  color: #a12727;
+}

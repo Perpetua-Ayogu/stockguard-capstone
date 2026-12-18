@@ -1,5 +1,5 @@
-
-import { useCallback, useEffect, useState } from "react";
+import usePageLoad from "../usePageLoad";
+import { useCallback, useState } from "react";
 import { Link } from "react-router";
 
 
@@ -9,9 +9,6 @@ function Dashboard() {
   const [error, setError] = useState("");
 
   const loadDashboard = useCallback(async () => {
-    setLoading(true);
-    setError("");
-
     try {
       const response = await fetch("/api/dashboard/summary");
 
@@ -40,9 +37,7 @@ function Dashboard() {
     }
   }, []);
 
-  useEffect(() => {
-    loadDashboard();
-  }, [loadDashboard]);
+  usePageLoad(loadDashboard);
 
   function formatMoney(value) {
     return new Intl.NumberFormat("en-US", {
@@ -76,7 +71,11 @@ function Dashboard() {
 
         <button
           type="button"
-          onClick={loadDashboard}
+          onClick={() => {
+            setError("");
+            setLoading(true);
+            loadDashboard();
+          }}
           disabled={loading}
           className="dashboard-refresh"
         >

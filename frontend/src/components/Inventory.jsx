@@ -1,5 +1,5 @@
-
-import { useEffect, useState } from "react";
+import usePageLoad from "../usePageLoad";
+import { useState } from "react";
 import { Link } from "react-router";
 
 import EditProduct from "../components/EditProduct";
@@ -17,9 +17,6 @@ function Inventory() {
   const [deletingId, setDeletingId] = useState(null);
 
   async function loadProducts() {
-    setLoading(true);
-    setError("");
-
     try {
       const response = await fetch("/api/products");
 
@@ -41,9 +38,7 @@ function Inventory() {
     }
   }
 
-  useEffect(() => {
-    loadProducts();
-  }, []);
+  usePageLoad(loadProducts);
 
   function formatMoney(value) {
     return new Intl.NumberFormat("en-US", {
@@ -285,6 +280,7 @@ function Inventory() {
           </button>
 
           <EditProduct
+            key={selectedProduct.id}
             product={selectedProduct}
             onEditProduct={handleEditProduct}
           />
