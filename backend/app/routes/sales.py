@@ -2,7 +2,15 @@
 from decimal import Decimal, InvalidOperation
 
 import sqlalchemy as sa
-from flask import Blueprint, jsonify, request
+
+from flask import (
+    Blueprint,
+    jsonify,
+    request,
+    session,
+    abort,
+)
+
 from sqlalchemy.exc import SQLAlchemyError
 
 from app.extensions import db
@@ -27,7 +35,9 @@ MONEY_FIELDS = {
     "marketplace_fee",
 }
 
-EDITABLE_FIELDS = MONEY_FIELDS | {"quantity_sold"}
+EDITABLE_FIELDS = (
+    MONEY_FIELDS | {"quantity_sold"}
+)
 
 
 def validate_quantity(value):
@@ -44,15 +54,29 @@ def validate_quantity(value):
 
 
 def validate_money(value, field):
-    if value is None or isinstance(value, bool):
-        raise ValueError(f"{field} must be a valid amount.")
+    if (
+        value is None
+        or isinstance(value, bool)
+    ):
+        raise ValueError(
+            f"{field} must be a valid amount."
+        )
 
     try:
         amount = Decimal(str(value))
-    except (InvalidOperation, ValueError, TypeError):
-        raise ValueError(f"{field} must be a valid amount.")
+    except (
+        InvalidOperation,
+        ValueError,
+        TypeError
+    ):
+        raise ValueError(
+            f"{field} must be a valid amount."
+        )
 
-    if not amount.is_finite() or amount < 0:
+    if (
+        not amount.is_finite()
+        or amount < 0
+    ):
         raise ValueError(
             f"{field} must be non-negative."
         )
@@ -63,25 +87,32 @@ def validate_money(value, field):
         )
 
     if amount >= Decimal("10000000000"):
-        raise ValueError(f"{field} is too large.")
+        raise ValueError(
+            f"{field} is too large."
+        )
 
     return amount
 
 
 def validate_sale_data(data, creating=False):
     if not isinstance(data, dict):
-        raise ValueError("A JSON object is required.")
+        raise ValueError(
+            "A JSON object is required."
+        )
 
     allowed = set(EDITABLE_FIELDS)
 
     if creating:
         allowed.add("product_id")
 
-        if "product_id" not in data:
-            raise ValueError("product_id is required.")
-
-        if "quantity_sold" not in data:
-            raise ValueError("quantity_sold is required.")
+        for field in (
+            "product_id",
+            "quantity_sold"
+        ):
+            if field not in data:
+                raise ValueError(
+                    f"{field} is required."
+                )
 
     unknown = set(data) - allowed
 
@@ -92,7 +123,9 @@ def validate_sale_data(data, creating=False):
         )
 
     if not creating and not data:
-        raise ValueError("No changes were provided.")
+        raise ValueError(
+            "No changes were provided."
+        )
 
     cleaned = {}
 
@@ -125,18 +158,37 @@ def validate_sale_data(data, creating=False):
     return cleaned
 
 
+def own_sale_or_404(sale_id):
+    sale = db.session.execute(
+        sa.select(Sale)
+        .join(Product)
+        .where(
+            Sale.id == sale_id,
+            Product.user_id == session["user_id"]
+        )
+    ).scalar_one_or_none()
+
+    if sale is None:
+        abort(404)
+
+    return sale
+
+
 def adjust_inventory(product_id, change):
     """
-    Positive change adds stock.
-    Negative change deducts stock.
+    Atomically change stock.
 
-    Changes are not committed here.
+    Checks that the product belongs to
+    the logged-in seller before updating.
     """
 
     if change == 0:
         return
 
-    conditions = [Product.id == product_id]
+    conditions = [
+        Product.id == product_id,
+        Product.user_id == session["user_id"],
+    ]
 
     if change < 0:
         conditions.extend([
@@ -162,11 +214,16 @@ def adjust_inventory(product_id, change):
         )
 
 
+# LIST MY SALES
 @sales_bp.get("")
 @sales_bp.get("/")
 def get_sales():
     sales = db.session.execute(
         sa.select(Sale)
+        .join(Product)
+        .where(
+            Product.user_id == session["user_id"]
+        )
         .order_by(Sale.created_at.desc())
     ).scalars().all()
 
@@ -176,6 +233,7 @@ def get_sales():
     ]), 200
 
 
+# RECORD A SALE
 @sales_bp.post("")
 @sales_bp.post("/")
 def create_sale():
@@ -185,10 +243,12 @@ def create_sale():
             creating=True
         )
 
-        product = db.session.get(
-            Product,
-            data["product_id"]
-        )
+        product = db.session.execute(
+            sa.select(Product).where(
+                Product.id == data["product_id"],
+                Product.user_id == session["user_id"],
+            )
+        ).scalar_one_or_none()
 
         if product is None:
             return jsonify({
@@ -202,10 +262,11 @@ def create_sale():
 
         quantity = data["quantity_sold"]
 
-        # Deduct inventory using a guarded database update
-        adjust_inventory(product.id, -quantity)
+        adjust_inventory(
+            product.id,
+            -quantity
+        )
 
-        # Keep the product's purchase cost at sale time
         sale = Sale(
             product_id=product.id,
             quantity_sold=quantity,
@@ -226,35 +287,47 @@ def create_sale():
 
         db.session.add(sale)
 
-        # Save the sale and stock change together
+        # Save sale and stock change together.
         db.session.commit()
 
-        return jsonify(sale.to_dict()), 201
+        return jsonify(
+            sale.to_dict()
+        ), 201
 
     except (ValueError, StockError) as error:
         db.session.rollback()
-        return jsonify({"error": str(error)}), (
-            409 if isinstance(error, StockError) else 400
+
+        status = (
+            409
+            if isinstance(error, StockError)
+            else 400
         )
+
+        return jsonify({
+            "error": str(error)
+        }), status
 
     except SQLAlchemyError:
         db.session.rollback()
+
         return jsonify({
             "error": "Database error while recording sale."
         }), 500
 
 
+# GET ONE SALE
 @sales_bp.get("/<int:sale_id>")
 def get_sale(sale_id):
-    sale = db.get_or_404(Sale, sale_id)
+    return jsonify(
+        own_sale_or_404(sale_id).to_dict()
+    ), 200
 
-    return jsonify(sale.to_dict()), 200
 
-
+# EDIT A SALE
 @sales_bp.patch("/<int:sale_id>")
 @sales_bp.put("/<int:sale_id>")
 def update_sale(sale_id):
-    sale = db.get_or_404(Sale, sale_id)
+    sale = own_sale_or_404(sale_id)
 
     try:
         data = validate_sale_data(
@@ -268,13 +341,10 @@ def update_sale(sale_id):
             old_quantity
         )
 
-        # If quantity increases, deduct more stock.
-        # If quantity decreases, restore the difference.
-        stock_change = old_quantity - new_quantity
-
+        # Restore or deduct stock based on the difference.
         adjust_inventory(
             sale.product_id,
-            stock_change
+            old_quantity - new_quantity
         )
 
         for field, value in data.items():
@@ -282,44 +352,58 @@ def update_sale(sale_id):
 
         db.session.commit()
 
-        return jsonify(sale.to_dict()), 200
+        return jsonify(
+            sale.to_dict()
+        ), 200
 
     except (ValueError, StockError) as error:
         db.session.rollback()
-        return jsonify({"error": str(error)}), (
-            409 if isinstance(error, StockError) else 400
+
+        status = (
+            409
+            if isinstance(error, StockError)
+            else 400
         )
+
+        return jsonify({
+            "error": str(error)
+        }), status
 
     except SQLAlchemyError:
         db.session.rollback()
+
         return jsonify({
             "error": "Database error while updating sale."
         }), 500
 
 
+# DELETE A SALE
 @sales_bp.delete("/<int:sale_id>")
 def delete_sale(sale_id):
-    sale = db.get_or_404(Sale, sale_id)
+    sale = own_sale_or_404(sale_id)
 
     try:
-        # Restore the units from the deleted sale
+        # Restore stock before deleting the sale.
         adjust_inventory(
             sale.product_id,
             sale.quantity_sold
         )
 
         db.session.delete(sale)
-
         db.session.commit()
 
         return "", 204
 
     except StockError as error:
         db.session.rollback()
-        return jsonify({"error": str(error)}), 409
+
+        return jsonify({
+            "error": str(error)
+        }), 409
 
     except SQLAlchemyError:
         db.session.rollback()
+
         return jsonify({
             "error": "Database error while deleting sale."
         }), 500

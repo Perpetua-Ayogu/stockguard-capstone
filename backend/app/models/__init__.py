@@ -1,5 +1,12 @@
 
+from .users import User
 from .product import Product
 from .sale import Sale
+from .report import SavedReport
 
-__all__ = ["Product", "Sale"]
+__all__ = [
+    "User",
+    "Product",
+    "Sale",
+    "SavedReport",
+]

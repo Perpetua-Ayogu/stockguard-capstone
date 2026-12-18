@@ -61,11 +61,17 @@ class Sale(db.Model):
 
     @property
     def revenue(self):
-        return self.unit_sale_price * self.quantity_sold
+        return (
+            self.unit_sale_price
+            * self.quantity_sold
+        )
 
     @property
     def product_cost(self):
-        return self.unit_cost_at_sale * self.quantity_sold
+        return (
+            self.unit_cost_at_sale
+            * self.quantity_sold
+        )
 
     @property
     def profit(self):
@@ -98,7 +104,7 @@ class Sale(db.Model):
             "created_at": (
                 self.created_at.isoformat()
                 if self.created_at else None
-            )
+            ),
         }
 
     @classmethod
@@ -108,7 +114,9 @@ class Sale(db.Model):
     @classmethod
     def get_all(cls):
         return db.session.execute(
-            sa.select(cls).order_by(cls.created_at.desc())
+            sa.select(cls).order_by(
+                cls.created_at.desc()
+            )
         ).scalars().all()
 
     @classmethod

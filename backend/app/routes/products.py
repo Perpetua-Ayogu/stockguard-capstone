@@ -1,7 +1,14 @@
 
 from decimal import Decimal, InvalidOperation
 
-from flask import Blueprint, request, jsonify
+from flask import (
+    Blueprint,
+    request,
+    jsonify,
+    session,
+    abort,
+)
+
 from sqlalchemy.exc import IntegrityError
 
 from app.extensions import db
@@ -15,11 +22,10 @@ products_bp = Blueprint(
     url_prefix="/api/products"
 )
 
-
 REQUIRED_FIELDS = [
     "name",
     "cost_price",
-    "selling_price"
+    "selling_price",
 ]
 
 ALLOWED_FIELDS = [
@@ -32,17 +38,17 @@ ALLOWED_FIELDS = [
     "low_stock_threshold",
     "marketplace",
     "source_url",
-    "image_url"
+    "image_url",
 ]
 
 MONEY_FIELDS = {
     "cost_price",
-    "selling_price"
+    "selling_price",
 }
 
 INTEGER_FIELDS = {
     "quantity",
-    "low_stock_threshold"
+    "low_stock_threshold",
 }
 
 
@@ -50,7 +56,9 @@ def validate_product_data(data, creating=False):
     if not isinstance(data, dict):
         return None, "A JSON object is required."
 
-    unknown_fields = set(data) - set(ALLOWED_FIELDS)
+    unknown_fields = (
+        set(data) - set(ALLOWED_FIELDS)
+    )
 
     if unknown_fields:
         return None, (
@@ -60,30 +68,49 @@ def validate_product_data(data, creating=False):
 
     if creating:
         for field in REQUIRED_FIELDS:
-            if field not in data or data[field] is None:
+            if (
+                field not in data
+                or data[field] is None
+            ):
                 return None, f"{field} is required."
+
+    if not data:
+        return None, "No product fields were provided."
 
     cleaned = {}
 
     for field, value in data.items():
-
         if field in MONEY_FIELDS:
             if isinstance(value, bool):
-                return None, f"{field} must be a valid price."
+                return None, (
+                    f"{field} must be a valid price."
+                )
 
             try:
                 amount = Decimal(str(value))
-            except (InvalidOperation, ValueError, TypeError):
-                return None, f"{field} must be a valid price."
+            except (
+                InvalidOperation,
+                ValueError,
+                TypeError
+            ):
+                return None, (
+                    f"{field} must be a valid price."
+                )
 
             if not amount.is_finite() or amount < 0:
-                return None, f"{field} cannot be negative."
+                return None, (
+                    f"{field} cannot be negative."
+                )
 
             if amount.as_tuple().exponent < -2:
-                return None, f"{field} must have at most 2 decimal places."
+                return None, (
+                    f"{field} must have at most 2 decimal places."
+                )
 
             if amount >= Decimal("10000000000"):
-                return None, f"{field} is too large."
+                return None, (
+                    f"{field} is too large."
+                )
 
             cleaned[field] = amount
 
@@ -102,8 +129,7 @@ def validate_product_data(data, creating=False):
         elif field == "name":
             if (
                 not isinstance(value, str)
-                or not value.strip()
-                or len(value.strip()) > 150
+                or not 0 < len(value.strip()) <= 150
             ):
                 return None, (
                     "name must be between 1 and 150 characters."
@@ -112,41 +138,92 @@ def validate_product_data(data, creating=False):
             cleaned[field] = value.strip()
 
         elif field == "sku":
-            if value is not None and not isinstance(value, str):
-                return None, "sku must be a string or null."
+            if (
+                value is not None
+                and not isinstance(value, str)
+            ):
+                return None, (
+                    "sku must be a string or null."
+                )
 
             if isinstance(value, str):
                 value = value.strip() or None
 
-            if value is not None and len(value) > 100:
-                return None, "sku must be 100 characters or fewer."
+            if (
+                value is not None
+                and len(value) > 100
+            ):
+                return None, (
+                    "sku must be 100 characters or fewer."
+                )
 
             cleaned[field] = value
 
         elif field == "marketplace":
-            if value is not None and not isinstance(value, str):
-                return None, "marketplace must be a string or null."
+            if (
+                value is not None
+                and not isinstance(value, str)
+            ):
+                return None, (
+                    "marketplace must be a string or null."
+                )
 
-            if value is not None and len(value) > 50:
-                return None, "marketplace is too long."
+            if (
+                value is not None
+                and len(value) > 50
+            ):
+                return None, (
+                    "marketplace is too long."
+                )
 
             cleaned[field] = value
 
         else:
-            if value is not None and not isinstance(value, str):
-                return None, f"{field} must be a string or null."
+            if (
+                value is not None
+                and not isinstance(value, str)
+            ):
+                return None, (
+                    f"{field} must be a string or null."
+                )
 
             cleaned[field] = value
 
     return cleaned, None
 
 
+def own_product_or_404(
+    product_id,
+    include_archived=True
+):
+    query = Product.query.filter_by(
+        id=product_id,
+        user_id=session["user_id"]
+    )
+
+    if not include_archived:
+        query = query.filter_by(
+            is_archived=False
+        )
+
+    product = query.first()
+
+    if product is None:
+        abort(404)
+
+    return product
+
+
+# GET MY PRODUCTS
 @products_bp.get("")
 @products_bp.get("/")
 def get_products():
     products = (
         Product.query
-        .filter_by(is_archived=False)
+        .filter_by(
+            user_id=session["user_id"],
+            is_archived=False
+        )
         .order_by(Product.created_at.desc())
         .all()
     )
@@ -157,20 +234,24 @@ def get_products():
     ]), 200
 
 
+# CREATE PRODUCT
 @products_bp.post("")
 @products_bp.post("/")
 def create_product():
-    data = request.get_json(silent=True)
-
     cleaned, error = validate_product_data(
-        data,
+        request.get_json(silent=True),
         creating=True
     )
 
     if error:
-        return jsonify({"error": error}), 400
+        return jsonify({
+            "error": error
+        }), 400
 
-    product = Product(**cleaned)
+    product = Product(
+        **cleaned,
+        user_id=session["user_id"]
+    )
 
     try:
         db.session.add(product)
@@ -183,32 +264,40 @@ def create_product():
             "error": "Product could not be created. SKU may already exist."
         }), 409
 
-    return jsonify(product.to_dict()), 201
+    return jsonify(
+        product.to_dict()
+    ), 201
 
 
+# GET ONE PRODUCT
 @products_bp.get("/<int:product_id>")
 def get_product(product_id):
-    product = db.get_or_404(Product, product_id)
+    product = own_product_or_404(product_id)
 
-    return jsonify(product.to_dict()), 200
+    return jsonify(
+        product.to_dict()
+    ), 200
 
 
+# EDIT PRODUCT
 @products_bp.patch("/<int:product_id>")
 @products_bp.put("/<int:product_id>")
 def update_product(product_id):
-    product = db.get_or_404(Product, product_id)
+    product = own_product_or_404(product_id)
 
     if product.is_archived:
         return jsonify({
             "error": "Archived products cannot be edited."
         }), 409
 
-    data = request.get_json(silent=True)
-
-    cleaned, error = validate_product_data(data)
+    cleaned, error = validate_product_data(
+        request.get_json(silent=True)
+    )
 
     if error:
-        return jsonify({"error": error}), 400
+        return jsonify({
+            "error": error
+        }), 400
 
     for field, value in cleaned.items():
         setattr(product, field, value)
@@ -223,21 +312,23 @@ def update_product(product_id):
             "error": "Product update failed. SKU may already exist."
         }), 409
 
-    return jsonify(product.to_dict()), 200
+    return jsonify(
+        product.to_dict()
+    ), 200
 
 
+# DELETE OR ARCHIVE PRODUCT
 @products_bp.delete("/<int:product_id>")
 def delete_product(product_id):
-    product = db.get_or_404(Product, product_id)
+    product = own_product_or_404(product_id)
 
     sale_exists = (
         db.session.query(Sale.id)
         .filter(Sale.product_id == product.id)
         .first()
-        is not None
     )
 
-    if sale_exists:
+    if sale_exists is not None:
         product.is_archived = True
         db.session.commit()
 
@@ -251,9 +342,12 @@ def delete_product(product_id):
     return "", 204
 
 
-@products_bp.post("/<int:product_id>/decrease_quantity")
+# DECREASE STOCK
+@products_bp.post(
+    "/<int:product_id>/decrease_quantity"
+)
 def decrease_product_quantity(product_id):
-    product = db.get_or_404(Product, product_id)
+    product = own_product_or_404(product_id)
 
     if product.is_archived:
         return jsonify({
@@ -267,10 +361,11 @@ def decrease_product_quantity(product_id):
             "error": "A JSON object is required."
         }), 400
 
-    amount = data.get("amount")
-
     try:
-        product.decrease_quantity(amount)
+        product.decrease_quantity(
+            data.get("amount")
+        )
+
         db.session.commit()
 
     except (ValueError, TypeError) as error:
@@ -280,12 +375,17 @@ def decrease_product_quantity(product_id):
             "error": str(error)
         }), 400
 
-    return jsonify(product.to_dict()), 200
+    return jsonify(
+        product.to_dict()
+    ), 200
 
 
-@products_bp.post("/<int:product_id>/increase_quantity")
+# INCREASE STOCK
+@products_bp.post(
+    "/<int:product_id>/increase_quantity"
+)
 def increase_product_quantity(product_id):
-    product = db.get_or_404(Product, product_id)
+    product = own_product_or_404(product_id)
 
     if product.is_archived:
         return jsonify({
@@ -299,10 +399,11 @@ def increase_product_quantity(product_id):
             "error": "A JSON object is required."
         }), 400
 
-    amount = data.get("amount")
-
     try:
-        product.increase_quantity(amount)
+        product.increase_quantity(
+            data.get("amount")
+        )
+
         db.session.commit()
 
     except (ValueError, TypeError) as error:
@@ -312,4 +413,6 @@ def increase_product_quantity(product_id):
             "error": str(error)
         }), 400
 
-    return jsonify(product.to_dict()), 200
+    return jsonify(
+        product.to_dict()
+    ), 200

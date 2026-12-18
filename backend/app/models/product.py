@@ -12,6 +12,9 @@ class Product(db.Model):
         autoincrement=True
     )
 
+    user_id = sa.Column(sa.Integer, sa.ForeignKey("users.id"), index=True)
+    owner = db.relationship("User", back_populates="products")
+
     name = sa.Column(
         sa.String(150),
         nullable=False
