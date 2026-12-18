@@ -24,7 +24,7 @@ function Login({ onLogin }) {
   }
 
   return (
-    <form onSubmit={handleSubmit}>
+    <form className="auth-form" onSubmit={handleSubmit}>
       <input
         type="email"
         aria-label="Email"
@@ -94,7 +94,7 @@ function Signup({ onSignup }) {
   }
 
   return (
-    <form onSubmit={handleSubmit}>
+    <form className="auth-form" onSubmit={handleSubmit}>
       <input
         type="text"
         aria-label="Username"

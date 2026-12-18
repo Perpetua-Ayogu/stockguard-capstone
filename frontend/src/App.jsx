@@ -100,13 +100,23 @@ function loadFeaturedProducts() {
 
     featuredRequest = Promise.allSettled(
       requests
-    ).then((results) =>
-      results.flatMap((result) =>
+    ).then((results) => {
+      const products = results.flatMap((result) =>
         result.status === "fulfilled"
           ? result.value
           : []
-      )
-    );
+      );
+
+      if (!products.length) {
+        featuredRequest = null;
+
+        if (results.every((result) => result.status === "rejected")) {
+          throw results[0].reason;
+        }
+      }
+
+      return products;
+    });
   }
 
   return featuredRequest;
@@ -188,6 +198,14 @@ function App() {
 
   const [hasSearched, setHasSearched] =
     useState(false);
+
+  function retryFeaturedProducts() {
+    setFeaturedLoading(true);
+    setFeaturedError("");
+    setRetryCount((count) => count + 1);
+  }
+
+  const [retryCount, setRetryCount] = useState(0);
 
   // Featured homepage products
   const [featuredProducts, setFeaturedProducts] =
@@ -341,16 +359,12 @@ function App() {
 
         setFeaturedProducts(result);
 
-        setFeaturedError(
-          result.length
-            ? ""
-            : "Couldn't load featured products right now."
-        );
+        setFeaturedError("");
       })
-      .catch(() => {
+      .catch((err) => {
         if (active) {
           setFeaturedError(
-            "Unable to load featured products."
+            err.message || "Unable to load featured products."
           );
         }
       })
@@ -363,7 +377,7 @@ function App() {
     return () => {
       active = false;
     };
-  }, [currentUser]);
+  }, [currentUser, retryCount]);
 
 
   // MARKETPLACE SEARCH
@@ -835,6 +849,7 @@ function App() {
                   products={featuredProducts}
                   loading={featuredLoading}
                   error={featuredError}
+                  onRetry={retryFeaturedProducts}
                   savedProducts={savedProducts}
                   onSave={handleSave}
                   onEditProduct={handleEditProduct}

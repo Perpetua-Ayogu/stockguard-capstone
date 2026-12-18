@@ -159,7 +159,7 @@ function Dashboard() {
               </p>
             ) : (
               <div className="dashboard-table-wrapper">
-                <table>
+                <table className="mobile-table">
                   <thead>
                     <tr>
                       <th>Product</th>
@@ -172,12 +172,12 @@ function Dashboard() {
                   <tbody>
                     {lowStockProducts.map((product) => (
                       <tr key={product.id}>
-                        <td>{product.name}</td>
-                        <td>{product.quantity}</td>
-                        <td>
+                        <td data-label="Product">{product.name}</td>
+                        <td data-label="Quantity">{product.quantity}</td>
+                        <td data-label="Low Stock Threshold">
                           {product.low_stock_threshold}
                         </td>
-                        <td>
+                        <td data-label="Status">
                           <span className="low-stock">
                             {product.quantity === 0
                               ? "Out of Stock"

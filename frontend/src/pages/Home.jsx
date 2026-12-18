@@ -8,7 +8,11 @@ function Home({
   error = "",
   savedProducts = [],
   onSave,
+  onRetry,
 }) {
+  const showSaved =
+    !loading && !products.length && savedProducts.length > 0;
+
   return (
     <div>
       <section className="home">
@@ -78,29 +82,36 @@ function Home({
       </section>
 
       <section className="featured-section">
-        <h2>Discover Something New ✨</h2>
-
-        <p className="featured-description">
-          Fresh product finds from different marketplaces.
-        </p>
+        <h2>
+          {showSaved ? "Your Saved Products" : "Discover Something New ✨"}
+        </h2>
 
         {loading && (
           <p>Finding products for you...</p>
         )}
 
         {error && (
-          <p role="alert">{error}</p>
+          <div role="status">
+            <p>{error}</p>
+            <button
+              type="button"
+              className="primary-btn"
+              onClick={onRetry}
+            >
+              Try Again
+            </button>
+          </div>
         )}
 
-        {!loading && products.length > 0 && (
+        {!loading && (products.length > 0 || showSaved) && (
           <ProductList
-            products={products}
+            products={showSaved ? savedProducts : products}
             savedProducts={savedProducts}
             onSave={onSave}
           />
         )}
 
-        {!loading && !error && products.length === 0 && (
+        {!loading && !error && !showSaved && products.length === 0 && (
           <p>
             No featured products available right now.
             Visit Explore to search for products.

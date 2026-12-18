@@ -200,7 +200,7 @@ function Inventory() {
       {filteredProducts.length === 0 ? (
         <p>No products found in inventory.</p>
       ) : (
-        <table>
+        <table className="mobile-table">
           <thead>
             <tr>
               <th>Product</th>
@@ -220,16 +220,16 @@ function Inventory() {
 
               return (
                 <tr key={product.id}>
-                  <td>{product.name}</td>
-                  <td>{product.sku || "N/A"}</td>
-                  <td>
+                  <td data-label="Product">{product.name}</td>
+                  <td data-label="SKU">{product.sku || "N/A"}</td>
+                  <td data-label="Cost">
                     {formatMoney(product.cost_price)}
                   </td>
-                  <td>
+                  <td data-label="Selling Price">
                     {formatMoney(product.selling_price)}
                   </td>
 
-                  <td>
+                  <td data-label="Stock">
                     <span
                       className={
                         isLowStock
@@ -241,7 +241,7 @@ function Inventory() {
                     </span>
                   </td>
 
-                  <td>
+                  <td data-label="Actions">
                     <button
                       type="button"
                       onClick={() =>

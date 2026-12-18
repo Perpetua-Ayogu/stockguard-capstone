@@ -963,13 +963,15 @@ tbody tr:hover td {
 
   .app > header nav {
     width: 100%;
-    overflow-x: auto;
-    flex-wrap: nowrap;
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    text-align: center;
+    overflow-wrap: anywhere;
     padding-bottom: 5px;
   }
 
   .app > header nav a {
-    white-space: nowrap;
+    padding: 12px 4px;
   }
 
   .app > main {
@@ -996,16 +998,79 @@ tbody tr:hover td {
     padding: 18px;
   }
 
-  .inventory {
-    overflow-x: auto;
+  .app > main {
+    overflow-wrap: anywhere;
   }
 
-  .inventory table {
-    min-width: 690px;
+  .app form,
+  .app form :is(input, select, textarea, button) {
+    min-width: 0;
+    max-width: 100%;
   }
 
-  .dashboard-table-wrapper table {
-    min-width: 600px;
+  .dashboard-section-header,
+  .home-actions,
+  .sale-actions {
+    flex-wrap: wrap;
+  }
+
+  /* Keep every field and action visible on phones. */
+  .app table.mobile-table,
+  .mobile-table tbody,
+  .mobile-table tr {
+    display: block;
+    min-width: 0;
+    width: 100%;
+  }
+
+  .mobile-table thead {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
+
+  .mobile-table tbody tr {
+    background: var(--white);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    margin-bottom: 14px;
+    padding: 6px 12px;
+  }
+
+  .app .mobile-table td {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 8px;
+    padding: 12px 0;
+    white-space: normal;
+    overflow-wrap: anywhere;
+  }
+
+  .mobile-table td::before {
+    content: attr(data-label);
+    color: var(--navy);
+    font-weight: 600;
+  }
+
+  .mobile-table td[data-label="Actions"]::before {
+    content: none;
+  }
+
+  .mobile-table td:last-child {
+    border-bottom: none;
+  }
+
+  .mobile-table button {
+    min-height: 44px;
+  }
+
+  .sale-actions {
+    width: 100%;
+    justify-content: space-between;
   }
 
   .search-form {
@@ -1057,4 +1122,45 @@ tbody tr:hover td {
   .dashboard h1 {
     font-size: 27px;
   }
+}
+
+/* Business reports */
+.reports-page section {
+  margin-top: 20px;
+  padding: clamp(14px, 4vw, 26px);
+  background: var(--white);
+  border: 1px solid var(--border);
+  border-radius: 14px;
+  overflow-wrap: anywhere;
+}
+
+.reports-page form {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 10px;
+  margin-top: 16px;
+}
+
+.reports-page input {
+  width: 100%;
+  min-width: 0;
+  padding: 10px;
+  border-radius: 8px;
+  border: 1px solid var(--border);
+}
+
+.reports-page li {
+  list-style: none;
+  padding: 12px 0;
+}
+
+.reports-page button {
+  background: var(--teal);
+  color: var(--white);
+  min-height: 44px;
+}
+
+/* Long product names and SKUs should wrap within the table. */
+.mobile-table td {
+  overflow-wrap: anywhere;
 }

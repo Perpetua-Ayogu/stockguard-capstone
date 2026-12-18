@@ -524,7 +524,7 @@ function Sales() {
           <p>No sales recorded yet.</p>
         ) : (
           <div className="sales-table-wrapper">
-            <table>
+            <table className="mobile-table">
               <thead>
                 <tr>
                   <th>Product</th>
@@ -539,20 +539,20 @@ function Sales() {
               <tbody>
                 {sales.map((sale) => (
                   <tr key={sale.id}>
-                    <td>
+                    <td data-label="Product">
                       {products.find((item) => item.id === sale.product_id)?.name
                         || `Archived product #${sale.product_id}`}
                     </td>
 
-                    <td>
+                    <td data-label="Quantity">
                       {sale.quantity_sold}
                     </td>
 
-                    <td>
+                    <td data-label="Revenue">
                       {formatMoney(sale.revenue)}
                     </td>
 
-                    <td
+                    <td data-label="Profit"
                       className={
                         Number(sale.profit) < 0
                           ? "loss"
@@ -562,14 +562,14 @@ function Sales() {
                       {formatMoney(sale.profit)}
                     </td>
 
-                    <td>
+                    <td data-label="Date">
                       {sale.created_at
                         ? new Date(
                             sale.created_at
                           ).toLocaleDateString()
                         : "N/A"}
                     </td>
-                    <td>
+                    <td data-label="Actions">
                       <div className="sale-actions">
                         <button
                           disabled={
